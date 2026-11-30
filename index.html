@@ -49,6 +49,9 @@ h1{font-size:1.5rem;font-weight:900;margin:0;letter-spacing:-.02em;text-wrap:bal
 ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 li{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:10px;background:var(--bg)}
 li.done{opacity:.6}
+li[draggable=true]{cursor:grab}
+li.dragging{opacity:.35}
+.col.drop{outline:2px dashed var(--c);outline-offset:-2px}
 li.done .t{text-decoration:line-through}
 li input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--c);flex:none;cursor:pointer}
 li .body{flex:1;min-width:0;display:grid;gap:5px}
@@ -81,7 +84,7 @@ footer{color:var(--muted);font-size:.78rem}
   <header>
     <div>
       <h1>밍밍 데일리 태스크</h1>
-      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한</p>
+      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한 · 할일을 끌어 다른 사람 칸에 놓으면 담당자 변경</p>
     </div>
     <div class="datebar" role="group" aria-label="날짜 이동">
       <button id="prev" aria-label="이전 날">‹</button>
@@ -177,7 +180,11 @@ footer{color:var(--muted);font-size:.78rem}
           if(!del.classList.contains("arm")){del.classList.add("arm");del.textContent="삭제 확인";timer=setTimeout(()=>{del.classList.remove("arm");del.textContent="삭제";},3000);return;}
           clearTimeout(timer); write("deleteTask",[t.id],t.id);
         });
-        li.append(cb,body,del); ul.appendChild(li);
+        li.append(cb,body,del);
+        li.draggable=!busy.has(t.id); li.dataset.id=t.id;
+        li.addEventListener("dragstart",e=>{dragId=t.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",t.id);li.classList.add("dragging");});
+        li.addEventListener("dragend",()=>{dragId=null;li.classList.remove("dragging");document.querySelectorAll(".col.drop").forEach(c=>c.classList.remove("drop"));});
+        ul.appendChild(li);
       });
       const done=list.filter(t=>t.checked).length;
       col.querySelector(".count").textContent=list.length?`${list.length}개 중 ${done}개 완료`:"";
@@ -201,6 +208,20 @@ footer{color:var(--muted);font-size:.78rem}
     const x=tasks.find(k=>k.id===t.id); if(x) x.due=v;
     write("setDue",[t.id,v],t.id);
   }
+  function setOwner(id,owner){
+    const x=tasks.find(k=>k.id===id); if(!x||x.owner===owner) return;
+    x.owner=owner;
+    write("setOwner",[id,owner],id);
+  }
+  // drag a task onto the other person's column to move it there
+  let dragId=null;
+  document.querySelectorAll(".col").forEach(col=>{
+    const owner=col.dataset.owner;
+    const canDrop=()=>{const x=dragId&&tasks.find(k=>k.id===dragId);return !!x&&x.owner!==owner;};
+    col.addEventListener("dragover",e=>{if(!canDrop())return;e.preventDefault();e.dataTransfer.dropEffect="move";col.classList.add("drop");});
+    col.addEventListener("dragleave",e=>{if(!col.contains(e.relatedTarget))col.classList.remove("drop");});
+    col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("drop");const id=dragId||e.dataTransfer.getData("text/plain");dragId=null;if(id)setOwner(id,owner);});
+  });
   async function refresh(){
     if(pending||document.hidden) return;
     try{ const r=await call("getTasks"); if(!pending){tasks=r;loaded=true;setNotice("");render();} }
