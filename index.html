@@ -12,22 +12,22 @@
 :root{
   --bg:#f3f5f4; --surface:#ffffff; --fg:#1d2422; --muted:#66716d; --line:#dde3e0;
   --ym:#1f7a63; --ym-soft:#e3f2ed; --bw:#c2456b; --bw-soft:#fbe8ee;
-  --carry:#9a6400; --carry-soft:#fdf1da; --danger:#b3261e;
+  --carry:#9a6400; --carry-soft:#fdf1da; --danger:#b3261e; --danger-soft:#fbe4e2;
   --font:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141917; --surface:#1c2320; --fg:#e7ecea; --muted:#9aa6a1; --line:#2c3632;
   --ym:#5cc7a6; --ym-soft:#1d332b; --bw:#f08aab; --bw-soft:#3a2129;
-  --carry:#f0bd5e; --carry-soft:#3a2f17; --danger:#ff8a80; color-scheme:dark}}
+  --carry:#f0bd5e; --carry-soft:#3a2f17; --danger:#ff8a80; --danger-soft:#3d2220; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141917; --surface:#1c2320; --fg:#e7ecea; --muted:#9aa6a1; --line:#2c3632;
   --ym:#5cc7a6; --ym-soft:#1d332b; --bw:#f08aab; --bw-soft:#3a2129;
-  --carry:#f0bd5e; --carry-soft:#3a2f17; --danger:#ff8a80; color-scheme:dark}
+  --carry:#f0bd5e; --carry-soft:#3a2f17; --danger:#ff8a80; --danger-soft:#3d2220; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5}
-.wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
+.wrap{width:100%;margin:0;padding:24px clamp(16px,3vw,48px) 48px;display:grid;gap:20px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 h1{font-size:1.5rem;font-weight:900;margin:0;letter-spacing:-.02em;text-wrap:balance}
 .sub{color:var(--muted);font-size:.85rem;margin:2px 0 0}
@@ -51,14 +51,22 @@ li{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:10px;
 li.done{opacity:.6}
 li.done .t{text-decoration:line-through}
 li input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--c);flex:none;cursor:pointer}
-li label{flex:1;min-width:0;cursor:pointer;display:grid;gap:3px}
+li .body{flex:1;min-width:0;display:grid;gap:5px}
+li .body>label{cursor:pointer}
 .t{overflow-wrap:anywhere}
-.tag{justify-self:start;font-size:.72rem;font-weight:700;color:var(--carry);background:var(--carry-soft);border-radius:6px;padding:1px 7px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tag{font-size:.72rem;font-weight:700;color:var(--carry);background:var(--carry-soft);border-radius:6px;padding:1px 7px}
+.tag.late{color:var(--danger);background:var(--danger-soft)}
+.due{display:inline-flex;align-items:center;gap:2px;font-size:.72rem;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 0 0 7px;background:var(--surface);cursor:pointer}
+.due input{font:inherit;font-weight:500;color:var(--fg);border:0;background:transparent;padding:0 4px;cursor:pointer}
+.due input:disabled{cursor:default}
+.due.over{color:var(--danger);border-color:var(--danger)}
 .del{font:inherit;font-size:.78rem;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px;flex:none}
 .del:hover{color:var(--danger)}
 .del.arm{color:#fff;background:var(--danger)}
 .empty{color:var(--muted);font-size:.88rem;padding:8px 2px}
-form{display:flex;gap:8px}
+form{display:flex;flex-wrap:wrap;gap:8px}
+form input[type=date]{flex:0 0 auto;width:auto;color:var(--muted)}
 form input{flex:1;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
 form button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;background:var(--c);color:var(--surface);cursor:pointer}
 form[hidden]{display:none!important}
@@ -73,7 +81,7 @@ footer{color:var(--muted);font-size:.78rem}
   <header>
     <div>
       <h1>데일리 태스크</h1>
-      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨</p>
+      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한</p>
     </div>
     <div class="datebar" role="group" aria-label="날짜 이동">
       <button id="prev" aria-label="이전 날">‹</button>
@@ -90,13 +98,13 @@ footer{color:var(--muted);font-size:.78rem}
       <div class="col-h"><span class="name"><span class="dot"></span>영맨 TASK</span><span class="count"></span></div>
       <div class="bar"><i></i></div>
       <ul></ul>
-      <form hidden><input id="add-youngman" placeholder="영맨 할일 추가" maxlength="200" aria-label="영맨 할일 추가"><button>추가</button></form>
+      <form hidden><input id="add-youngman" placeholder="영맨 할일 추가" maxlength="200" aria-label="영맨 할일 추가"><input type="date" class="duein" title="기한 (비우면 당일)" aria-label="영맨 할일 기한, 비우면 당일"><button>추가</button></form>
     </section>
     <section class="col bw" data-owner="bangul">
       <div class="col-h"><span class="name"><span class="dot"></span>방울 TASK</span><span class="count"></span></div>
       <div class="bar"><i></i></div>
       <ul></ul>
-      <form hidden><input id="add-bangul" placeholder="방울 할일 추가" maxlength="200" aria-label="방울 할일 추가"><button>추가</button></form>
+      <form hidden><input id="add-bangul" placeholder="방울 할일 추가" maxlength="200" aria-label="방울 할일 추가"><input type="date" class="duein" title="기한 (비우면 당일)" aria-label="방울 할일 기한, 비우면 당일"><button>추가</button></form>
     </section>
   </div>
 
@@ -113,6 +121,26 @@ footer{color:var(--muted);font-size:.78rem}
   const WD=["일","월","화","수","목","금","토"];
   const label=d=>{const t=new Date(d+"T00:00:00Z");return `${t.getUTCFullYear()}년 ${t.getUTCMonth()+1}월 ${t.getUTCDate()}일 (${WD[t.getUTCDay()]})`;};
   const API="https://script.google.com/macros/s/AKfycbx5hgIL2NrUn5FTxHfPZC-ksdTXrHH7blN9MNTiVUQ_CQpwjVSIT_yA4VLbOqdTCcP2uw/exec";
+
+  const md = d => `${+d.slice(5,7)}/${+d.slice(8)}`;
+  function buildBody(t, cbId, onDue){
+    const body=document.createElement("div"); body.className="body";
+    const lb=document.createElement("label"); lb.htmlFor=cbId;
+    const s=document.createElement("span"); s.className="t"; s.textContent=t.title; lb.appendChild(s);
+    const tags=document.createElement("div"); tags.className="tags";
+    const due=t.due||t.date;
+    const late=diffDays(due, view);
+    const dz=document.createElement("label"); dz.className="due"+(late>0?" over":""); dz.textContent="기한";
+    const di=document.createElement("input"); di.type="date"; di.value=due; di.disabled=!onDue;
+    di.setAttribute("aria-label", t.title+" 기한 변경");
+    di.addEventListener("change", () => { if (di.value && di.value!==due) onDue(di.value); });
+    dz.appendChild(di); tags.appendChild(dz);
+    if (late>0){ const g=document.createElement("span"); g.className="tag late"; g.textContent = t.checked ? `${late}일 지연 완료` : `${late}일 지연`; tags.appendChild(g); }
+    const c=diffDays(t.date, view);
+    if (c>0){ const g=document.createElement("span"); g.className="tag"; g.textContent=`${c}일 이월 · ${md(t.date)} 등록`; tags.appendChild(g); }
+    body.append(lb, tags);
+    return body;
+  }
   const call=async(fn,...args)=>{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:fn,args})});
     if(!r.ok) throw new Error("HTTP "+r.status);
@@ -128,7 +156,7 @@ footer{color:var(--muted);font-size:.78rem}
   function visibleFor(owner,D){
     return tasks.filter(t=>t.owner===owner&&t.date&&t.date<=D&&(!t.done||(t.doneDate&&t.doneDate>=D)))
       .map(t=>({...t,checked:!!(t.done&&t.doneDate===D)}))
-      .sort((a,b)=>(a.checked-b.checked)||a.date.localeCompare(b.date)||(a.createdAt-b.createdAt));
+      .sort((a,b)=>(a.checked-b.checked)||(a.due||a.date).localeCompare(b.due||b.date)||a.date.localeCompare(b.date)||(a.createdAt-b.createdAt));
   }
 
   function render(){
@@ -142,17 +170,14 @@ footer{color:var(--muted);font-size:.78rem}
         const li=document.createElement("li"); if(t.checked) li.className="done";
         const cb=document.createElement("input"); cb.type="checkbox"; cb.id="cb-"+t.id; cb.checked=t.checked; cb.disabled=busy.has(t.id);
         cb.addEventListener("change",()=>toggle(t,cb.checked));
-        const lb=document.createElement("label"); lb.htmlFor=cb.id;
-        const s=document.createElement("span"); s.className="t"; s.textContent=t.title; lb.appendChild(s);
-        const c=diffDays(t.date,view);
-        if(c>0){const g=document.createElement("span");g.className="tag";g.textContent=`${c}일 이월 · ${+t.date.slice(5,7)}/${+t.date.slice(8)} 등록`;lb.appendChild(g);}
+        const body=buildBody(t,cb.id,busy.has(t.id)?null:v=>setDue(t,v));
         const del=document.createElement("button"); del.className="del"; del.type="button"; del.textContent="삭제";
         let timer=null;
         del.addEventListener("click",()=>{
           if(!del.classList.contains("arm")){del.classList.add("arm");del.textContent="삭제 확인";timer=setTimeout(()=>{del.classList.remove("arm");del.textContent="삭제";},3000);return;}
           clearTimeout(timer); write("deleteTask",[t.id],t.id);
         });
-        li.append(cb,lb,del); ul.appendChild(li);
+        li.append(cb,body,del); ul.appendChild(li);
       });
       const done=list.filter(t=>t.checked).length;
       col.querySelector(".count").textContent=list.length?`${list.length}개 중 ${done}개 완료`:"";
@@ -172,6 +197,10 @@ footer{color:var(--muted);font-size:.78rem}
     if(x){x.done=checked;x.doneDate=checked?view:"";}
     write("setDone",[t.id,checked,view],t.id);
   }
+  function setDue(t,v){
+    const x=tasks.find(k=>k.id===t.id); if(x) x.due=v;
+    write("setDue",[t.id,v],t.id);
+  }
   async function refresh(){
     if(pending||document.hidden) return;
     try{ const r=await call("getTasks"); if(!pending){tasks=r;loaded=true;setNotice("");render();} }
@@ -180,7 +209,7 @@ footer{color:var(--muted);font-size:.78rem}
 
   document.querySelectorAll(".col form").forEach(f=>f.addEventListener("submit",e=>{
     e.preventDefault(); const inp=f.querySelector("input"); const v=inp.value.trim(); if(!v) return;
-    inp.value=""; write("addTask",[f.closest(".col").dataset.owner,v,view]);
+    const di=f.querySelector(".duein"); const due=di.value||view; di.value=""; inp.value=""; write("addTask",[f.closest(".col").dataset.owner,v,view,due]);
   }));
   $("#prev").onclick=()=>{view=shift(view,-1);render();};
   $("#next").onclick=()=>{view=shift(view,1);render();};
