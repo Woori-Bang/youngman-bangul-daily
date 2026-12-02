@@ -11,17 +11,17 @@
  
 :root{
   --bg:#f3f5f4; --surface:#ffffff; --fg:#1d2422; --muted:#66716d; --line:#dde3e0;
-  --ym:#1f7a63; --ym-soft:#e3f2ed; --bw:#c2456b; --bw-soft:#fbe8ee;
+  --ym:#1f7a63; --ym-soft:#e3f2ed; --bw:#c2456b; --bw-soft:#fbe8ee; --mm:#6a4fc0; --mm-soft:#ece7fb;
   --carry:#9a6400; --carry-soft:#fdf1da; --danger:#b3261e; --danger-soft:#fbe4e2;
   --font:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141917; --surface:#1c2320; --fg:#e7ecea; --muted:#9aa6a1; --line:#2c3632;
-  --ym:#5cc7a6; --ym-soft:#1d332b; --bw:#f08aab; --bw-soft:#3a2129;
+  --ym:#5cc7a6; --ym-soft:#1d332b; --bw:#f08aab; --bw-soft:#3a2129; --mm:#b4a0f4; --mm-soft:#2a2440;
   --carry:#f0bd5e; --carry-soft:#3a2f17; --danger:#ff8a80; --danger-soft:#3d2220; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141917; --surface:#1c2320; --fg:#e7ecea; --muted:#9aa6a1; --line:#2c3632;
-  --ym:#5cc7a6; --ym-soft:#1d332b; --bw:#f08aab; --bw-soft:#3a2129;
+  --ym:#5cc7a6; --ym-soft:#1d332b; --bw:#f08aab; --bw-soft:#3a2129; --mm:#b4a0f4; --mm-soft:#2a2440;
   --carry:#f0bd5e; --carry-soft:#3a2f17; --danger:#ff8a80; --danger-soft:#3d2220; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -74,7 +74,7 @@ form input{flex:1;min-width:0;font:inherit;padding:9px 12px;border:1px solid var
 form button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;background:var(--c);color:var(--surface);cursor:pointer}
 form[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--c,var(--ym));outline-offset:2px}
-.ym{--c:var(--ym)} .bw{--c:var(--bw)}
+.ym{--c:var(--ym)} .bw{--c:var(--bw)} .mm{--c:var(--mm)}
 footer{color:var(--muted);font-size:.78rem}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -84,7 +84,7 @@ footer{color:var(--muted);font-size:.78rem}
   <header>
     <div>
       <h1>밍밍 데일리 태스크</h1>
-      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한 · 할일을 끌어 다른 사람 칸에 놓으면 담당자 변경</p>
+      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한 · 할일을 끌어 밍밍·영맨·방울 중 다른 칸에 놓으면 이동</p>
     </div>
     <div class="datebar" role="group" aria-label="날짜 이동">
       <button id="prev" aria-label="이전 날">‹</button>
@@ -95,6 +95,13 @@ footer{color:var(--muted);font-size:.78rem}
   </header>
 
   <div class="notice" id="notice">불러오는 중…</div>
+
+  <section class="col mm" data-owner="mingming">
+      <div class="col-h"><span class="name"><span class="dot"></span>밍밍 TASK</span><span class="count"></span></div>
+      <div class="bar"><i></i></div>
+      <ul></ul>
+      <form hidden><input id="add-mingming" placeholder="밍밍 할일 추가" maxlength="200" aria-label="밍밍 할일 추가"><input type="date" class="duein" title="기한 (비우면 당일)" aria-label="밍밍 할일 기한, 비우면 당일"><button>추가</button></form>
+    </section>
 
   <div class="cols">
     <section class="col ym" data-owner="youngman">
