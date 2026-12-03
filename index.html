@@ -52,6 +52,8 @@ li.done{opacity:.6}
 li[draggable=true]{cursor:grab}
 li.dragging{opacity:.35}
 .col.drop{outline:2px dashed var(--c);outline-offset:-2px}
+li.ins-before{box-shadow:inset 0 3px 0 var(--c)}
+li.ins-after{box-shadow:inset 0 -3px 0 var(--c)}
 li.done .t{text-decoration:line-through}
 li input[type=checkbox]{width:20px;height:20px;margin:1px 0 0;accent-color:var(--c);flex:none;cursor:pointer}
 li .body{flex:1;min-width:0;display:grid;gap:5px}
@@ -84,7 +86,7 @@ footer{color:var(--muted);font-size:.78rem}
   <header>
     <div>
       <h1>밍밍 데일리 태스크</h1>
-      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한 · 할일을 끌어 밍밍·영맨·방울 중 다른 칸에 놓으면 이동</p>
+      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한 · 할일을 끌어 순서 변경, 다른 칸(밍밍·영맨·방울)에 놓으면 이동</p>
     </div>
     <div class="datebar" role="group" aria-label="날짜 이동">
       <button id="prev" aria-label="이전 날">‹</button>
@@ -163,10 +165,11 @@ footer{color:var(--muted);font-size:.78rem}
   const notice=$("#notice");
   const setNotice=m=>{notice.textContent=m||"";notice.hidden=!m;};
 
+  const ord=t=>(t.order==null||t.order==="")?1e9:Number(t.order);
   function visibleFor(owner,D){
     return tasks.filter(t=>t.owner===owner&&t.date&&t.date<=D&&(!t.done||(t.doneDate&&t.doneDate>=D)))
       .map(t=>({...t,checked:!!(t.done&&t.doneDate===D)}))
-      .sort((a,b)=>(a.checked-b.checked)||(a.due||a.date).localeCompare(b.due||b.date)||a.date.localeCompare(b.date)||(a.createdAt-b.createdAt));
+      .sort((a,b)=>(a.checked-b.checked)||(ord(a)-ord(b))||(a.due||a.date).localeCompare(b.due||b.date)||a.date.localeCompare(b.date)||(a.createdAt-b.createdAt));
   }
 
   function render(){
@@ -190,7 +193,7 @@ footer{color:var(--muted);font-size:.78rem}
         li.append(cb,body,del);
         li.draggable=!busy.has(t.id); li.dataset.id=t.id;
         li.addEventListener("dragstart",e=>{dragId=t.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",t.id);li.classList.add("dragging");});
-        li.addEventListener("dragend",()=>{dragId=null;li.classList.remove("dragging");document.querySelectorAll(".col.drop").forEach(c=>c.classList.remove("drop"));});
+        li.addEventListener("dragend",()=>{dragId=null;li.classList.remove("dragging");clearMarks();});
         ul.appendChild(li);
       });
       const done=list.filter(t=>t.checked).length;
@@ -220,14 +223,36 @@ footer{color:var(--muted);font-size:.78rem}
     x.owner=owner;
     write("setOwner",[id,owner],id);
   }
-  // drag a task onto the other person's column to move it there
+  // drag: reorder inside a column, or move to another column at the drop position
   let dragId=null;
+  const clearMarks=()=>document.querySelectorAll(".ins-before,.ins-after,.col.drop").forEach(n=>n.classList.remove("ins-before","ins-after","drop"));
+  function dropSlot(col,y){
+    const items=[...col.querySelectorAll("ul li[data-id]")].filter(li=>li.dataset.id!==dragId);
+    for(let i=0;i<items.length;i++){const r=items[i].getBoundingClientRect();if(y<r.top+r.height/2)return {items,index:i};}
+    return {items,index:items.length};
+  }
+  function moveTo(id,owner,ids){
+    ids.forEach((k,i)=>{const t=tasks.find(q=>q.id===k);if(t){t.owner=owner;t.order=i+1;}});
+    write("setOrder",[owner,ids],id);
+  }
   document.querySelectorAll(".col").forEach(col=>{
     const owner=col.dataset.owner;
-    const canDrop=()=>{const x=dragId&&tasks.find(k=>k.id===dragId);return !!x&&x.owner!==owner;};
-    col.addEventListener("dragover",e=>{if(!canDrop())return;e.preventDefault();e.dataTransfer.dropEffect="move";col.classList.add("drop");});
-    col.addEventListener("dragleave",e=>{if(!col.contains(e.relatedTarget))col.classList.remove("drop");});
-    col.addEventListener("drop",e=>{e.preventDefault();col.classList.remove("drop");const id=dragId||e.dataTransfer.getData("text/plain");dragId=null;if(id)setOwner(id,owner);});
+    col.addEventListener("dragover",e=>{
+      if(!dragId)return; e.preventDefault(); e.dataTransfer.dropEffect="move";
+      clearMarks(); col.classList.add("drop");
+      const {items,index}=dropSlot(col,e.clientY);
+      if(items.length){ if(index<items.length) items[index].classList.add("ins-before"); else items[items.length-1].classList.add("ins-after"); }
+    });
+    col.addEventListener("dragleave",e=>{if(!col.contains(e.relatedTarget))clearMarks();});
+    col.addEventListener("drop",e=>{
+      e.preventDefault();
+      const id=dragId||e.dataTransfer.getData("text/plain"); if(!dragId)dragId=id;
+      const {items,index}=dropSlot(col,e.clientY); clearMarks(); dragId=null; if(!id)return;
+      const ids=items.map(li=>li.dataset.id); ids.splice(index,0,id);
+      const x=tasks.find(k=>k.id===id);
+      const same=x&&x.owner===owner&&ids.every((k,i)=>{const t=tasks.find(q=>q.id===k);return t&&ord(t)===i+1;});
+      if(!same) moveTo(id,owner,ids);
+    });
   });
   async function refresh(){
     if(pending||document.hidden) return;
