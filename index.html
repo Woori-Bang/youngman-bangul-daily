@@ -34,9 +34,10 @@ h1{font-size:1.5rem;font-weight:900;margin:0;letter-spacing:-.02em;text-wrap:bal
 .sub li{display:inline-flex;align-items:center;gap:5px;padding:0;background:none;border-radius:0}
 .q{position:relative;font:inherit;font-size:.72rem;font-weight:700;width:18px;height:18px;line-height:16px;padding:0;text-align:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:help}
 .q:hover,.q:focus-visible{color:var(--fg);border-color:var(--muted)}
-.q::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:min(260px,80vw);white-space:normal;text-align:left;font-size:.8rem;font-weight:500;line-height:1.45;color:var(--surface);background:var(--fg);border-radius:8px;padding:7px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:opacity .12s;z-index:20;pointer-events:none}
-.q::before{content:"";position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);border:6px solid transparent;border-top:0;border-bottom-color:var(--fg);opacity:0;visibility:hidden;transition:opacity .12s;z-index:20}
-.q:hover::after,.q:focus::after,.q:hover::before,.q:focus::before{opacity:1;visibility:visible}
+#tip{position:fixed;left:0;top:0;width:max-content;max-width:min(280px,calc(100vw - 16px));font-size:.8rem;font-weight:500;line-height:1.45;color:var(--surface);background:var(--fg);border-radius:8px;padding:7px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18);z-index:50;pointer-events:none}
+#tip::before{content:"";position:absolute;left:var(--ax,50%);transform:translateX(-50%);border:6px solid transparent}
+#tip:not(.up)::before{bottom:100%;border-top:0;border-bottom-color:var(--fg)}
+#tip.up::before{top:100%;border-bottom:0;border-top-color:var(--fg)}
 .datebar{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px}
 .datebar button{font:inherit;border:0;background:transparent;color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer}
 .datebar button:hover{background:var(--bg)}
@@ -283,6 +284,29 @@ footer{color:var(--muted);font-size:.78rem}
   document.addEventListener("visibilitychange",()=>{if(!document.hidden) refresh();});
   setNotice(""); render(); refresh();
 })();
+
+  // ? bubbles: one shared tooltip, clamped inside the viewport
+  (()=>{
+    const tip=document.createElement("div"); tip.id="tip"; tip.setAttribute("role","tooltip"); tip.hidden=true; document.body.appendChild(tip);
+    let cur=null;
+    const show=q=>{
+      cur=q; tip.textContent=q.dataset.tip; tip.hidden=false; tip.classList.remove("up");
+      const r=q.getBoundingClientRect(), w=tip.offsetWidth, th=tip.offsetHeight, m=8, vw=document.documentElement.clientWidth;
+      const cx=r.left+r.width/2, left=Math.max(m,Math.min(cx-w/2,vw-w-m));
+      let top=r.bottom+8; if(top+th>innerHeight-m && r.top-8-th>=m){top=r.top-8-th;tip.classList.add("up");}
+      tip.style.left=left+"px"; tip.style.top=top+"px"; tip.style.setProperty("--ax",Math.max(10,Math.min(cx-left,w-10))+"px");
+    };
+    const hide=q=>{if(!q||q===cur){cur=null;tip.hidden=true;}};
+    document.querySelectorAll(".q").forEach(q=>{
+      q.addEventListener("mouseenter",()=>show(q));
+      q.addEventListener("mouseleave",()=>{if(document.activeElement!==q)hide(q);});
+      q.addEventListener("focus",()=>show(q));
+      q.addEventListener("blur",()=>hide(q));
+      q.addEventListener("click",()=>show(q));
+    });
+    addEventListener("scroll",()=>hide(),{passive:true}); addEventListener("resize",()=>hide());
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")hide();});
+  })();
 </script>
 </body>
 </html>
