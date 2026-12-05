@@ -30,7 +30,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px
 .wrap{width:100%;margin:0;padding:24px clamp(16px,3vw,48px) 48px;display:grid;gap:20px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 h1{font-size:1.5rem;font-weight:900;margin:0;letter-spacing:-.02em;text-wrap:balance}
-.sub{color:var(--muted);font-size:.85rem;margin:2px 0 0}
+.sub{color:var(--muted);font-size:.85rem;margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px}
+.sub li{display:inline-flex;align-items:center;gap:5px;padding:0;background:none;border-radius:0}
+.q{position:relative;font:inherit;font-size:.72rem;font-weight:700;width:18px;height:18px;line-height:16px;padding:0;text-align:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:help}
+.q:hover,.q:focus-visible{color:var(--fg);border-color:var(--muted)}
+.q::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:min(260px,80vw);white-space:normal;text-align:left;font-size:.8rem;font-weight:500;line-height:1.45;color:var(--surface);background:var(--fg);border-radius:8px;padding:7px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:opacity .12s;z-index:20;pointer-events:none}
+.q::before{content:"";position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);border:6px solid transparent;border-top:0;border-bottom-color:var(--fg);opacity:0;visibility:hidden;transition:opacity .12s;z-index:20}
+.q:hover::after,.q:focus::after,.q:hover::before,.q:focus::before{opacity:1;visibility:visible}
 .datebar{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px}
 .datebar button{font:inherit;border:0;background:transparent;color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer}
 .datebar button:hover{background:var(--bg)}
@@ -86,7 +92,13 @@ footer{color:var(--muted);font-size:.78rem}
   <header>
     <div>
       <h1>밍밍 데일리 태스크</h1>
-      <p class="sub">완료하지 못한 할일은 다음 날로 자동 이월됨 · 기한을 넘기면 지연 일수 표시 · 기한을 비우면 등록일이 기한 · 할일을 끌어 순서 변경, 다른 칸(밍밍·영맨·방울)에 놓으면 이동</p>
+      <ul class="sub" aria-label="기능 설명">
+        <li>자동 이월<button type="button" class="q" data-tip="완료하지 못한 할일은 다음 날로 자동 이월됨. 이월된 할일에는 'N일 이월 · 등록일'이 표시됨" aria-label="자동 이월 설명: 완료하지 못한 할일은 다음 날로 자동 이월됨. 이월된 할일에는 'N일 이월 · 등록일'이 표시됨">?</button></li>
+        <li>기한<button type="button" class="q" data-tip="할일 추가 시 기한을 고를 수 있음. 비우면 등록한 날이 기한. 할일의 기한 칸을 눌러 언제든 변경 가능" aria-label="기한 설명: 할일 추가 시 기한을 고를 수 있음. 비우면 등록한 날이 기한. 할일의 기한 칸을 눌러 언제든 변경 가능">?</button></li>
+        <li>지연 일수<button type="button" class="q" data-tip="기한을 넘기면 빨간 'N일 지연'이 표시됨. 늦게 완료하면 'N일 지연 완료'로 남음" aria-label="지연 일수 설명: 기한을 넘기면 빨간 'N일 지연'이 표시됨. 늦게 완료하면 'N일 지연 완료'로 남음">?</button></li>
+        <li>순서 변경<button type="button" class="q" data-tip="할일을 끌어 같은 칸의 원하는 위치에 놓으면 그 순서로 저장됨. 끄는 동안 들어갈 자리에 색 선이 표시됨" aria-label="순서 변경 설명: 할일을 끌어 같은 칸의 원하는 위치에 놓으면 그 순서로 저장됨. 끄는 동안 들어갈 자리에 색 선이 표시됨">?</button></li>
+        <li>칸 이동<button type="button" class="q" data-tip="할일을 끌어 다른 칸(밍밍·영맨·방울)에 놓으면 그 사람 할일로 이동함. 놓은 위치에 끼워 넣어짐" aria-label="칸 이동 설명: 할일을 끌어 다른 칸(밍밍·영맨·방울)에 놓으면 그 사람 할일로 이동함. 놓은 위치에 끼워 넣어짐">?</button></li>
+      </ul>
     </div>
     <div class="datebar" role="group" aria-label="날짜 이동">
       <button id="prev" aria-label="이전 날">‹</button>
